@@ -20,7 +20,7 @@
 - [x] Task 2: Authentication
   - API source: `api-spec.md` → `## 1. Authentication`
 
-- [ ] Task 3: Subscription Plans
+- [x] Task 3: Subscription Plans
   - API source: `api-spec.md` → `## 2. Plans`
 
 - [ ] Task 4: Initial Subscription & Checkout
