@@ -26,6 +26,10 @@ export class PlansService {
     return plans.map((plan) => this.toPlanResponse(plan));
   }
 
+  findById(planId: string): Promise<Plan | null> {
+    return this.plansRepository.findById(planId);
+  }
+
   async create(dto: CreatePlanDto): Promise<PlanResponseDto> {
     try {
       const plan = await this.plansRepository.create({

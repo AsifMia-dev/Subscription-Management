@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { buildTypeOrmOptions } from './config/typeorm.config';
 import { AuthModule } from './modules/auth/auth.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { PlansModule } from './modules/plans/plans.module';
 import { ObserveModule } from './observe';
 
@@ -26,6 +27,7 @@ import { ObserveModule } from './observe';
     }),
     AuthModule,
     PlansModule,
+    BillingModule,
   ],
   providers: [
     {

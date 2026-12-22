@@ -86,14 +86,6 @@ subscription-platform/
       users/
       auth/
       plans/
-      subscriptions/
-        subscription-status.ts      (allowed status changes)
-      orders/
-      payments/
-        gateway/
-          payment-gateway.interface.ts
-          mock.gateway.ts
-          sslcommerz.gateway.ts
       invoices/
       billing/
         checkout.service.ts
@@ -102,10 +94,20 @@ subscription-platform/
         billing.scheduler.ts        (daily job)
         billing.controller.ts
         payment-callback.controller.ts
+        subscriptions/              (own module)
+          subscription-status.ts    (allowed status changes)
+        orders/                     (own module)
+        payments/                   (own module)
+          gateway/
+            payment-gateway.interface.ts
+            mock.gateway.ts
+            sslcommerz.gateway.ts
   test/
 ```
 
 Each module has: `*.module.ts`, `*.controller.ts`, `*.service.ts`, `entities/`, `dto/`.
+
+The subscription, order and payment modules live under `billing/` for grouping, but each is still its own Nest module. Only `BillingModule` imports the other three.
 
 ---
 

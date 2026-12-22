@@ -23,7 +23,7 @@
 - [x] Task 3: Subscription Plans
   - API source: `api-spec.md` → `## 2. Plans`
 
-- [ ] Task 4: Initial Subscription & Checkout
+- [x] Task 4: Initial Subscription & Checkout
   - API source: `api-spec.md` → `## 3. Subscriptions`
   - Endpoints: `POST /subscriptions`
 
