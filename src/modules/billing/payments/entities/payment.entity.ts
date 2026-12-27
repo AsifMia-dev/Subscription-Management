@@ -4,9 +4,13 @@ import {
   CreateDateColumn,
   Entity,
   Index,
+  JoinColumn,
+  ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+
+import { SubscriptionOrder } from '../../orders/entities/subscription-order.entity';
 
 export enum PaymentStatus {
   PENDING = 'PENDING',
@@ -15,11 +19,11 @@ export enum PaymentStatus {
 }
 
 @Entity('payments')
-@Index('uq_provider_transaction', ['provider', 'providerTransactionId'], {
-  unique: true,
-  where: `"providerTransactionId" IS NOT NULL`,
-})
 @Index('IDX_payments_order_id', ['orderId'])
+@Index('UQ_payments_pending_order', ['orderId'], {
+  unique: true,
+  where: `"status" = 'PENDING'`,
+})
 @Check('CHK_payments_amount_non_negative', '"amount" >= 0')
 export class Payment {
   @PrimaryGeneratedColumn('uuid')
@@ -28,11 +32,15 @@ export class Payment {
   @Column({ type: 'uuid' })
   orderId: string;
 
+  @ManyToOne(() => SubscriptionOrder, { nullable: false })
+  @JoinColumn({ name: 'orderId' })
+  order?: SubscriptionOrder;
+
   @Column({ type: 'varchar', length: 30 })
   provider: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  providerTransactionId: string | null;
+  sessionKey: string | null;
 
   @Column({ type: 'integer' })
   amount: number;
@@ -40,7 +48,11 @@ export class Payment {
   @Column({ type: 'varchar', length: 3 })
   currency: string;
 
-  @Column({ type: 'enum', enum: PaymentStatus, enumName: 'payment_status' })
+  @Column({
+    type: 'enum',
+    enum: PaymentStatus,
+    enumName: 'payment_status',
+  })
   status: PaymentStatus;
 
   @Column({ type: 'varchar', length: 500, nullable: true })

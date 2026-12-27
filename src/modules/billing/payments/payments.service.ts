@@ -17,6 +17,18 @@ export class PaymentsService {
     return this.paymentsRepository.create(input, manager);
   }
 
+  setSessionKey(
+    paymentId: string,
+    sessionKey: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    return this.paymentsRepository.setSessionKey(
+      paymentId,
+      sessionKey,
+      manager,
+    );
+  }
+
   markFailed(
     paymentId: string,
     reason: string,

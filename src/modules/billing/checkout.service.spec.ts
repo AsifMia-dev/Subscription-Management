@@ -69,7 +69,7 @@ function buildPayment(overrides: Partial<Payment> = {}): Payment {
     id: 'payment-1',
     orderId: 'order-1',
     provider: 'mock',
-    providerTransactionId: null,
+    sessionKey: null,
     amount: 45000,
     currency: 'BDT',
     status: PaymentStatus.PENDING,
@@ -93,7 +93,11 @@ describe('CheckoutService', () => {
     createPendingNew: jest.Mock;
     markFailed: jest.Mock;
   };
-  let paymentsService: { createPending: jest.Mock; markFailed: jest.Mock };
+  let paymentsService: {
+    createPending: jest.Mock;
+    setSessionKey: jest.Mock;
+    markFailed: jest.Mock;
+  };
   let gateway: { name: string; createPayment: jest.Mock };
   let manager: EntityManager;
 
@@ -124,13 +128,15 @@ describe('CheckoutService', () => {
     };
     paymentsService = {
       createPending: jest.fn().mockResolvedValue(buildPayment()),
+      setSessionKey: jest.fn(),
       markFailed: jest.fn(),
     };
     gateway = {
       name: 'mock',
-      createPayment: jest
-        .fn()
-        .mockResolvedValue({ checkoutUrl: 'http://localhost:3000/pay' }),
+      createPayment: jest.fn().mockResolvedValue({
+        checkoutUrl: 'http://localhost:3000/pay',
+        sessionKey: 'session-1',
+      }),
     };
 
     const module = await Test.createTestingModule({
@@ -192,6 +198,10 @@ describe('CheckoutService', () => {
       currency: 'BDT',
       customerEmail: 'user@example.com',
     });
+    expect(paymentsService.setSessionKey).toHaveBeenCalledWith(
+      'payment-1',
+      'session-1',
+    );
   });
 
   it('throws 404 when the plan does not exist', async () => {
@@ -242,6 +252,7 @@ describe('CheckoutService', () => {
       manager,
     );
     expect(ordersService.markFailed).toHaveBeenCalledWith('order-1', manager);
+    expect(paymentsService.setSessionKey).not.toHaveBeenCalled();
   });
 
   it('falls back to 30 minutes when ORDER_EXPIRY_MINUTES is unset', async () => {

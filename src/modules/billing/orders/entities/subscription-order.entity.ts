@@ -21,6 +21,10 @@ export enum OrderStatus {
 }
 
 @Entity('subscription_orders')
+@Index('UQ_subscription_orders_pending_user_plan', ['userId', 'planId'], {
+  unique: true,
+  where: `"status" = 'PENDING' AND "type" = 'NEW'`,
+})
 @Index('uq_one_renewal_per_period', ['subscriptionId', 'periodStart'], {
   unique: true,
   where: `"type" = 'RENEWAL'`,

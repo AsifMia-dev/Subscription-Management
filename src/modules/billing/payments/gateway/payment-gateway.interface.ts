@@ -14,12 +14,12 @@ export interface CreatePaymentInput {
 
 export interface CreatePaymentResult {
   checkoutUrl: string;
+  sessionKey: string;
 }
 
 export interface VerifyPaymentResult {
   paymentId: string;
   status: GatewayPaymentStatus;
-  providerTransactionId?: string;
   amount?: number;
   currency?: string;
 }

@@ -15,7 +15,7 @@ const CALLBACK_PATH = '/api/v1/payments/gateway/callback';
 /**
  * Stand-in for a real provider. Never calls the network: it builds a local
  * callback URL with mock data, and reads the outcome back from that data.
- * The random part (`txn`) stands in for the gateway's own reference.
+ * The random part stands in for the gateway's own session key.
  */
 @Injectable()
 export class MockGateway implements PaymentGateway {
@@ -24,16 +24,15 @@ export class MockGateway implements PaymentGateway {
   constructor(private readonly configService: ConfigService) {}
 
   createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult> {
-    const transactionId = `MOCK-${randomUUID()}`;
+    const sessionKey = `MOCK-${randomUUID()}`;
     const url = new URL(CALLBACK_PATH, this.baseUrl());
 
     url.searchParams.set('paymentId', input.paymentId);
-    url.searchParams.set('txn', transactionId);
     url.searchParams.set('amount', String(input.amount));
     url.searchParams.set('currency', input.currency);
     url.searchParams.set('outcome', 'success');
 
-    return Promise.resolve({ checkoutUrl: url.toString() });
+    return Promise.resolve({ checkoutUrl: url.toString(), sessionKey });
   }
 
   verifyPayment(
@@ -50,10 +49,6 @@ export class MockGateway implements PaymentGateway {
     return Promise.resolve({
       paymentId,
       status: this.toStatus(outcome),
-      providerTransactionId:
-        typeof callbackData.txn === 'string'
-          ? callbackData.txn
-          : `MOCK-${randomUUID()}`,
       amount: this.toNumber(callbackData.amount),
       currency:
         typeof callbackData.currency === 'string'

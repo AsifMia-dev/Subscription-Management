@@ -10,7 +10,7 @@ function buildPayment(overrides: Partial<Payment> = {}): Payment {
     id: 'payment-1',
     orderId: 'order-1',
     provider: 'mock',
-    providerTransactionId: null,
+    sessionKey: null,
     amount: 45000,
     currency: 'BDT',
     status: PaymentStatus.PENDING,
@@ -25,11 +25,16 @@ describe('PaymentsService', () => {
   let service: PaymentsService;
   let repository: {
     create: jest.Mock;
+    setSessionKey: jest.Mock;
     markFailed: jest.Mock;
   };
 
   beforeEach(async () => {
-    repository = { create: jest.fn(), markFailed: jest.fn() };
+    repository = {
+      create: jest.fn(),
+      setSessionKey: jest.fn(),
+      markFailed: jest.fn(),
+    };
 
     const module = await Test.createTestingModule({
       providers: [
@@ -53,6 +58,16 @@ describe('PaymentsService', () => {
     await service.createPending(input);
 
     expect(repository.create).toHaveBeenCalledWith(input, undefined);
+  });
+
+  it('saves the gateway session key by payment id', async () => {
+    await service.setSessionKey('payment-1', 'session-1');
+
+    expect(repository.setSessionKey).toHaveBeenCalledWith(
+      'payment-1',
+      'session-1',
+      undefined,
+    );
   });
 
   it('marks a payment failed by id with a reason', async () => {

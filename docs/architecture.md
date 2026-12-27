@@ -6,16 +6,16 @@ How Phase 1 is built. See `product-requirements.md` for what and why, and `subsc
 
 ## 1. Stack
 
-| Part | Choice |
-|------|--------|
-| Framework | NestJS, TypeScript |
-| Database | PostgreSQL (run with Docker) |
-| ORM | TypeORM |
-| Auth | JWT access token, bcrypt passwords |
-| Payment gateway | SSLCommerz sandbox, behind an interface, with a mock for development |
-| Scheduled job | `@nestjs/schedule` (one daily job) |
-| Validation and docs | `class-validator`, Swagger |
-| Tests | Jest |
+| Part                | Choice                                                               |
+| ------------------- | -------------------------------------------------------------------- |
+| Framework           | NestJS, TypeScript                                                   |
+| Database            | PostgreSQL (run with Docker)                                         |
+| ORM                 | TypeORM                                                              |
+| Auth                | JWT access token, bcrypt passwords                                   |
+| Payment gateway     | SSLCommerz sandbox, behind an interface, with a mock for development |
+| Scheduled job       | `@nestjs/schedule` (one daily job)                                   |
+| Validation and docs | `class-validator`, Swagger                                           |
+| Tests               | Jest                                                                 |
 
 **Not in Phase 1:** RabbitMQ, Redis, caching, refresh tokens, OAuth, real emails (messages are logged to the console).
 
@@ -36,16 +36,16 @@ One application, one database. All state lives in PostgreSQL.
 
 ## 3. Modules
 
-| Module | Owns |
-|--------|------|
-| `UsersModule` | User table, find and create user |
-| `AuthModule` | Register, login, JWT, role guard |
-| `PlansModule` | Plan table, plan CRUD, public plan list |
-| `SubscriptionsModule` | Subscription table, status rules, entitlements |
-| `OrdersModule` | Order table (new and renewal orders) |
-| `PaymentsModule` | Payment table, the `PaymentGateway` interface and its adapters |
-| `InvoicesModule` | Invoice table, invoice list |
-| `BillingModule` | The flows that combine the others: checkout, payment result, renewal, cancellation, daily job |
+| Module                | Owns                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `UsersModule`         | User table, find and create user                                                              |
+| `AuthModule`          | Register, login, JWT, role guard                                                              |
+| `PlansModule`         | Plan table, plan CRUD, public plan list                                                       |
+| `SubscriptionsModule` | Subscription table, status rules, entitlements                                                |
+| `OrdersModule`        | Order table (new and renewal orders)                                                          |
+| `PaymentsModule`      | Payment table, the `PaymentGateway` interface and its adapters                                |
+| `InvoicesModule`      | Invoice table, invoice list                                                                   |
+| `BillingModule`       | The flows that combine the others: checkout, payment result, renewal, cancellation, daily job |
 
 ### Dependency rules
 
@@ -113,14 +113,14 @@ The subscription, order and payment modules live under `billing/` for grouping, 
 
 ## 5. Tables
 
-| Table | Purpose | Key rules |
-|-------|---------|-----------|
-| `users` | Accounts | Unique email, role USER or ADMIN |
-| `plans` | What can be bought | Price as integer, features as JSON |
-| `user_subscriptions` | A user's subscription | Only one live subscription per user (partial unique index) |
-| `subscription_orders` | One row per purchase or renewal | Unique on subscription and period for renewals |
-| `payments` | One row per payment attempt | Unique gateway transaction ID |
-| `invoices` | One row per completed payment | Unique invoice number |
+| Table                 | Purpose                         | Key rules                                                  |
+| --------------------- | ------------------------------- | ---------------------------------------------------------- |
+| `users`               | Accounts                        | Unique email, role USER or ADMIN                           |
+| `plans`               | What can be bought              | Price as integer, features as JSON                         |
+| `user_subscriptions`  | A user's subscription           | Only one live subscription per user (partial unique index) |
+| `subscription_orders` | One row per purchase or renewal | Unique on subscription and period for renewals             |
+| `payments`            | One row per payment attempt     | Unique gateway transaction ID                              |
+| `invoices`            | One row per completed payment   | Unique invoice number                                      |
 
 Field lists are in the entity files once built. Keep `synchronize: false` in every environment and manage schema changes only through TypeORM migrations.
 
@@ -149,17 +149,16 @@ All gateway code sits behind one interface so the rest of the app never knows wh
 export interface PaymentGateway {
   // Start a payment, get the page where the user pays.
   createPayment(input: {
-    paymentId: string;     // our payment ID, sent to the gateway as the transaction ID
-    amount: number;        // smallest unit
+    paymentId: string; // our payment ID, sent to the gateway as the transaction ID
+    amount: number; // smallest unit
     currency: string;
     customerEmail: string;
-  }): Promise<{ checkoutUrl: string }>;
+  }): Promise<{ checkoutUrl: string; sessionKey: string }>;
 
   // Ask the gateway whether this payment really succeeded.
   verifyPayment(callbackData: Record<string, any>): Promise<{
     paymentId: string;
     status: 'COMPLETED' | 'FAILED' | 'CANCELLED';
-    providerTransactionId?: string;
     amount?: number;
     currency?: string;
   }>;
@@ -287,16 +286,16 @@ Keep secrets only in `.env`. Commit `.env.example` with fake values.
 
 ## 11. Build Order
 
-| Step | Build | Done when |
-|------|-------|-----------|
-| 1 | Project, Docker Postgres, TypeORM, config, Swagger | App starts and connects to the database |
-| 2 | Users and auth | Register, login, and a protected route work |
-| 3 | Plans | Admin creates plans, anyone lists them |
-| 4 | Orders, payments, mock gateway, subscribe | Subscribe returns a checkout URL and creates PENDING rows |
-| 5 | Payment result with invoice | Mock success makes the subscription ACTIVE and creates an invoice; repeating it changes nothing |
-| 6 | Cancellation, expiry job, entitlements | Cancelled access lasts until the end date, then stops |
-| 7 | Renewal | The daily job creates a renewal order, paying it extends the end date |
-| 8 | SSLCommerz adapter | A sandbox payment activates a subscription |
+| Step | Build                                              | Done when                                                                                       |
+| ---- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 1    | Project, Docker Postgres, TypeORM, config, Swagger | App starts and connects to the database                                                         |
+| 2    | Users and auth                                     | Register, login, and a protected route work                                                     |
+| 3    | Plans                                              | Admin creates plans, anyone lists them                                                          |
+| 4    | Orders, payments, mock gateway, subscribe          | Subscribe returns a checkout URL and creates PENDING rows                                       |
+| 5    | Payment result with invoice                        | Mock success makes the subscription ACTIVE and creates an invoice; repeating it changes nothing |
+| 6    | Cancellation, expiry job, entitlements             | Cancelled access lasts until the end date, then stops                                           |
+| 7    | Renewal                                            | The daily job creates a renewal order, paying it extends the end date                           |
+| 8    | SSLCommerz adapter                                 | A sandbox payment activates a subscription                                                      |
 
 Steps 1 to 7 need no real gateway.
 

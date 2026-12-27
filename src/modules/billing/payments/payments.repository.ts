@@ -27,6 +27,14 @@ export class PaymentsRepository {
     );
   }
 
+  async setSessionKey(
+    paymentId: string,
+    sessionKey: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    await this.repositoryFor(manager).update({ id: paymentId }, { sessionKey });
+  }
+
   async markFailed(
     paymentId: string,
     reason: string,

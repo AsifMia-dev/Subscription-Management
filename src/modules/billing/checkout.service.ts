@@ -109,12 +109,14 @@ export class CheckoutService {
     );
 
     try {
-      const { checkoutUrl } = await this.gateway.createPayment({
+      const { checkoutUrl, sessionKey } = await this.gateway.createPayment({
         paymentId: payment.id,
         amount: payment.amount,
         currency: payment.currency,
         customerEmail: user.email,
       });
+
+      await this.paymentsService.setSessionKey(payment.id, sessionKey);
 
       return {
         orderId: order.id,

@@ -41,8 +41,8 @@ describe('MockGateway', () => {
     expect(url.searchParams.get('amount')).toBe('45000');
     expect(url.searchParams.get('currency')).toBe('BDT');
     expect(url.searchParams.get('outcome')).toBe('success');
-    expect(url.searchParams.get('txn')).toMatch(/^MOCK-/);
-    expect(second.checkoutUrl).not.toBe(first.checkoutUrl);
+    expect(first.sessionKey).toMatch(/^MOCK-/);
+    expect(second.sessionKey).not.toBe(first.sessionKey);
   });
 
   it.each([
@@ -54,14 +54,12 @@ describe('MockGateway', () => {
 
     const result = await gateway.verifyPayment({
       paymentId: 'payment-1',
-      txn: 'MOCK-abc',
       amount: '45000',
       currency: 'BDT',
       outcome,
     });
 
     expect(result.status).toBe(expected);
-    expect(result.providerTransactionId).toBe('MOCK-abc');
     expect(result.amount).toBe(45000);
     expect(result.currency).toBe('BDT');
   });
