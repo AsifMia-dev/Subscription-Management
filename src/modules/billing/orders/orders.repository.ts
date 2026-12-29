@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, LessThanOrEqual, Repository } from 'typeorm';
+import {
+  EntityManager,
+  LessThanOrEqual,
+  Repository,
+  UpdateResult,
+} from 'typeorm';
 import {
   OrderStatus,
   OrderType,
@@ -54,7 +59,7 @@ export class OrdersRepository {
     userId: string,
     now: Date,
     manager?: EntityManager,
-  ): Promise<unknown> {
+  ): Promise<UpdateResult> {
     return this.repositoryFor(manager).update(
       {
         userId,
@@ -62,13 +67,6 @@ export class OrdersRepository {
         expiresAt: LessThanOrEqual(now),
       },
       { status: OrderStatus.EXPIRED },
-    );
-  }
-
-  async markFailed(orderId: string, manager?: EntityManager): Promise<void> {
-    await this.repositoryFor(manager).update(
-      { id: orderId },
-      { status: OrderStatus.FAILED },
     );
   }
 

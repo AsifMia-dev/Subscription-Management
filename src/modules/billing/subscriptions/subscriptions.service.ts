@@ -11,9 +11,15 @@ export class SubscriptionsService {
 
   findLive(
     userId: string,
+    planId: string,
     manager?: EntityManager,
   ): Promise<UserSubscription | null> {
-    return this.subscriptionsRepository.findLive(userId, new Date(), manager);
+    return this.subscriptionsRepository.findLive(
+      userId,
+      planId,
+      new Date(),
+      manager,
+    );
   }
 
   expirePastDue(userId: string, manager?: EntityManager): Promise<unknown> {

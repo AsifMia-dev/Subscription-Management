@@ -9,7 +9,7 @@ import {
 import { SubscriptionStatus } from '../subscription-status';
 
 @Entity('user_subscriptions')
-@Index('uq_one_live_subscription', ['userId'], {
+@Index('uq_one_live_subscription', ['userId', 'planId'], {
   unique: true,
   where: `"status" IN ('ACTIVE', 'CANCELLED')`,
 })

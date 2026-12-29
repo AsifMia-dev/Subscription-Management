@@ -21,12 +21,14 @@ export class SubscriptionsRepository {
 
   findLive(
     userId: string,
+    planId: string,
     now: Date,
     manager?: EntityManager,
   ): Promise<UserSubscription | null> {
     return this.repositoryFor(manager).findOne({
       where: {
         userId,
+        planId,
         status: In(LIVE_STATUSES),
         endDate: MoreThan(now),
       },

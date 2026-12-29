@@ -24,8 +24,4 @@ export class OrdersService {
   expirePastDue(userId: string, manager?: EntityManager): Promise<unknown> {
     return this.ordersRepository.expirePastDue(userId, new Date(), manager);
   }
-
-  markFailed(orderId: string, manager?: EntityManager): Promise<void> {
-    return this.ordersRepository.markFailed(orderId, manager);
-  }
 }

@@ -14,8 +14,9 @@ import { SubscriptionOrder } from '../../orders/entities/subscription-order.enti
 
 export enum PaymentStatus {
   PENDING = 'PENDING',
-  COMPLETED = 'COMPLETED',
+  SUCCESS = 'SUCCESS',
   FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED',
 }
 
 @Entity('payments')

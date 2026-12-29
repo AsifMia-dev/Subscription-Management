@@ -170,6 +170,11 @@ describe('CheckoutService', () => {
       'user-1',
       manager,
     );
+    expect(subscriptionsService.findLive).toHaveBeenCalledWith(
+      'user-1',
+      'plan-1',
+      manager,
+    );
 
     const input = ordersService.createPendingNew.mock.calls[0][0] as {
       amount: number;

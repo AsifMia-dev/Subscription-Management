@@ -15,9 +15,9 @@ export enum OrderType {
 
 export enum OrderStatus {
   PENDING = 'PENDING',
-  COMPLETED = 'COMPLETED',
-  FAILED = 'FAILED',
+  PAID = 'PAID',
   EXPIRED = 'EXPIRED',
+  CANCELLED = 'CANCELLED',
 }
 
 @Entity('subscription_orders')

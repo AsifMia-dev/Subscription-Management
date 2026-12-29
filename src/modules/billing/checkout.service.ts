@@ -66,11 +66,15 @@ export class CheckoutService {
         await this.subscriptionsService.expirePastDue(userId, manager);
         await this.ordersService.expirePastDue(userId, manager);
 
-        const live = await this.subscriptionsService.findLive(userId, manager);
+        const live = await this.subscriptionsService.findLive(
+          userId,
+          planId,
+          manager,
+        );
 
         if (live) {
           throw new ConflictException(
-            'You already have an active subscription',
+            'You already have an active subscription to this plan',
           );
         }
 
@@ -124,7 +128,7 @@ export class CheckoutService {
         checkoutUrl,
       };
     } catch (error) {
-      await this.markCheckoutFailed(order.id, payment.id, error);
+      // await this.markCheckoutFailed(order.id, payment.id, error);
       throw new BadGatewayException('Payment gateway is unavailable');
     }
   }
@@ -138,7 +142,7 @@ export class CheckoutService {
 
     await this.dataSource.transaction(async (manager) => {
       await this.paymentsService.markFailed(paymentId, reason, manager);
-      await this.ordersService.markFailed(orderId, manager);
+      // await this.ordersService.markFailed(orderId, manager);
     });
   }
 
