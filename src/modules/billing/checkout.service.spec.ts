@@ -70,6 +70,7 @@ function buildPayment(overrides: Partial<Payment> = {}): Payment {
     orderId: 'order-1',
     provider: 'mock',
     sessionKey: null,
+    checkoutUrl: null,
     amount: 45000,
     currency: 'BDT',
     status: PaymentStatus.PENDING,
@@ -95,7 +96,8 @@ describe('CheckoutService', () => {
   };
   let paymentsService: {
     createPending: jest.Mock;
-    setSessionKey: jest.Mock;
+    findByOrderId: jest.Mock;
+    setGatewaySession: jest.Mock;
     markFailed: jest.Mock;
   };
   let gateway: { name: string; createPayment: jest.Mock };
@@ -128,7 +130,8 @@ describe('CheckoutService', () => {
     };
     paymentsService = {
       createPending: jest.fn().mockResolvedValue(buildPayment()),
-      setSessionKey: jest.fn(),
+      findByOrderId: jest.fn().mockResolvedValue(buildPayment()),
+      setGatewaySession: jest.fn(),
       markFailed: jest.fn(),
     };
     gateway = {
@@ -203,9 +206,10 @@ describe('CheckoutService', () => {
       currency: 'BDT',
       customerEmail: 'user@example.com',
     });
-    expect(paymentsService.setSessionKey).toHaveBeenCalledWith(
+    expect(paymentsService.setGatewaySession).toHaveBeenCalledWith(
       'payment-1',
       'session-1',
+      'http://localhost:3000/pay',
     );
   });
 
@@ -235,12 +239,30 @@ describe('CheckoutService', () => {
     expect(ordersService.createPendingNew).not.toHaveBeenCalled();
   });
 
-  it('throws 409 when a checkout is already pending', async () => {
+  it('creates a payment for a pending order without a usable payment', async () => {
     ordersService.findPendingNew.mockResolvedValue(buildOrder());
 
-    await expect(service.subscribe('user-1', 'plan-1')).rejects.toBeInstanceOf(
-      ConflictException,
+    const result = await service.subscribe('user-1', 'plan-1');
+
+    expect(paymentsService.findByOrderId).toHaveBeenCalledWith(
+      'order-1',
+      manager,
     );
+    expect(ordersService.createPendingNew).not.toHaveBeenCalled();
+    expect(paymentsService.createPending).toHaveBeenCalledWith(
+      {
+        orderId: 'order-1',
+        provider: 'mock',
+        amount: 45000,
+        currency: 'BDT',
+      },
+      manager,
+    );
+    expect(result).toEqual({
+      orderId: 'order-1',
+      paymentId: 'payment-1',
+      checkoutUrl: 'http://localhost:3000/pay',
+    });
   });
 
   it('marks the order and payment FAILED when the gateway fails', async () => {
@@ -257,7 +279,7 @@ describe('CheckoutService', () => {
       manager,
     );
     expect(ordersService.markFailed).toHaveBeenCalledWith('order-1', manager);
-    expect(paymentsService.setSessionKey).not.toHaveBeenCalled();
+    expect(paymentsService.setGatewaySession).not.toHaveBeenCalled();
   });
 
   it('falls back to 30 minutes when ORDER_EXPIRY_MINUTES is unset', async () => {

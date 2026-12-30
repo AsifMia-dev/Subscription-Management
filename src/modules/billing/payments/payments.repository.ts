@@ -27,12 +27,26 @@ export class PaymentsRepository {
     );
   }
 
-  async setSessionKey(
+  findByOrderId(
+    orderId: string,
+    manager?: EntityManager,
+  ): Promise<Payment | null> {
+    return this.repositoryFor(manager).findOne({
+      where: { orderId },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async setGatewaySession(
     paymentId: string,
     sessionKey: string,
+    checkoutUrl: string,
     manager?: EntityManager,
   ): Promise<void> {
-    await this.repositoryFor(manager).update({ id: paymentId }, { sessionKey });
+    await this.repositoryFor(manager).update(
+      { id: paymentId },
+      { sessionKey, checkoutUrl },
+    );
   }
 
   async markFailed(

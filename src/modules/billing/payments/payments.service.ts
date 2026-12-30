@@ -17,14 +17,23 @@ export class PaymentsService {
     return this.paymentsRepository.create(input, manager);
   }
 
-  setSessionKey(
+  findByOrderId(
+    orderId: string,
+    manager?: EntityManager,
+  ): Promise<Payment | null> {
+    return this.paymentsRepository.findByOrderId(orderId, manager);
+  }
+
+  setGatewaySession(
     paymentId: string,
     sessionKey: string,
+    checkoutUrl: string,
     manager?: EntityManager,
   ): Promise<void> {
-    return this.paymentsRepository.setSessionKey(
+    return this.paymentsRepository.setGatewaySession(
       paymentId,
       sessionKey,
+      checkoutUrl,
       manager,
     );
   }

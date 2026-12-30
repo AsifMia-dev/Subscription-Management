@@ -11,6 +11,7 @@ function buildPayment(overrides: Partial<Payment> = {}): Payment {
     orderId: 'order-1',
     provider: 'mock',
     sessionKey: null,
+    checkoutUrl: null,
     amount: 45000,
     currency: 'BDT',
     status: PaymentStatus.PENDING,
@@ -25,14 +26,16 @@ describe('PaymentsService', () => {
   let service: PaymentsService;
   let repository: {
     create: jest.Mock;
-    setSessionKey: jest.Mock;
+    findByOrderId: jest.Mock;
+    setGatewaySession: jest.Mock;
     markFailed: jest.Mock;
   };
 
   beforeEach(async () => {
     repository = {
       create: jest.fn(),
-      setSessionKey: jest.fn(),
+      findByOrderId: jest.fn(),
+      setGatewaySession: jest.fn(),
       markFailed: jest.fn(),
     };
 
@@ -60,12 +63,27 @@ describe('PaymentsService', () => {
     expect(repository.create).toHaveBeenCalledWith(input, undefined);
   });
 
-  it('saves the gateway session key by payment id', async () => {
-    await service.setSessionKey('payment-1', 'session-1');
+  it('finds the full payment for an order', async () => {
+    const payment = buildPayment({ orderId: 'order-1' });
+    repository.findByOrderId.mockResolvedValue(payment);
 
-    expect(repository.setSessionKey).toHaveBeenCalledWith(
+    const result = await service.findByOrderId('order-1');
+
+    expect(result).toBe(payment);
+    expect(repository.findByOrderId).toHaveBeenCalledWith('order-1', undefined);
+  });
+
+  it('saves the gateway session key and checkout URL by payment id', async () => {
+    await service.setGatewaySession(
       'payment-1',
       'session-1',
+      'http://localhost:3000/pay',
+    );
+
+    expect(repository.setGatewaySession).toHaveBeenCalledWith(
+      'payment-1',
+      'session-1',
+      'http://localhost:3000/pay',
       undefined,
     );
   });

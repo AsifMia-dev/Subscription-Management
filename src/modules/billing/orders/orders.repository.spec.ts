@@ -6,11 +6,14 @@ import {
 import { OrdersRepository } from './orders.repository';
 
 describe('OrdersRepository', () => {
-  let repository: { update: jest.Mock };
+  let repository: { update: jest.Mock; findOne: jest.Mock };
   let ordersRepository: OrdersRepository;
 
   beforeEach(() => {
-    repository = { update: jest.fn().mockResolvedValue({ affected: 1 }) };
+    repository = {
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
+      findOne: jest.fn(),
+    };
     ordersRepository = new OrdersRepository(
       repository as unknown as Repository<SubscriptionOrder>,
     );
@@ -51,5 +54,23 @@ describe('OrdersRepository', () => {
     expect(manager.getRepository).toHaveBeenCalledWith(SubscriptionOrder);
     expect(managerRepository.update).toHaveBeenCalledTimes(1);
     expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('returns the pending order when one exists', async () => {
+    const order = { id: 'order-1', userId: 'user-1' } as SubscriptionOrder;
+    repository.findOne.mockResolvedValue(order);
+
+    const result = await ordersRepository.findPendingNew('user-1');
+
+    expect(result).toBe(order);
+    expect(repository.findOne).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns null when there is no pending order', async () => {
+    repository.findOne.mockResolvedValue(null);
+
+    const result = await ordersRepository.findPendingNew('user-1');
+
+    expect(result).toBeNull();
   });
 });

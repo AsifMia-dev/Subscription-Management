@@ -7,11 +7,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { PlansService } from '../plans/plans.service';
 import { UsersService } from '../users/users.service';
 import type { CheckoutResponseDto } from './dto/checkout-response.dto';
+import type { SubscriptionOrder } from './orders/entities/subscription-order.entity';
 import { OrdersService } from './orders/orders.service';
+import type { Payment } from './payments/entities/payment.entity';
 import {
   PAYMENT_GATEWAY_CLIENT,
   type PaymentGateway,
@@ -20,6 +22,35 @@ import { PaymentsService } from './payments/payments.service';
 import { SubscriptionsService } from './subscriptions/subscriptions.service';
 
 const FALLBACK_ORDER_EXPIRY_MINUTES = 30;
+
+async function createPendingOrder(
+  ordersService: OrdersService,
+  input: {
+    userId: string;
+    planId: string;
+    amount: number;
+    currency: string;
+    expiresAt: Date;
+  },
+  manager: EntityManager,
+): Promise<SubscriptionOrder> {
+  return ordersService.createPendingNew(input, manager);
+}
+
+async function createPendingPayment(
+  paymentsService: PaymentsService,
+  gateway: PaymentGateway,
+  input: { orderId: string; amount: number; currency: string },
+  manager: EntityManager,
+): Promise<Payment> {
+  return paymentsService.createPending(
+    {
+      ...input,
+      provider: gateway.name,
+    },
+    manager,
+  );
+}
 
 /**
  * Orchestrates `architecture.md` §8.1: one transaction creates the PENDING
@@ -78,16 +109,40 @@ export class CheckoutService {
           );
         }
 
-        const pending = await this.ordersService.findPendingNew(
+        const pendingOrder = await this.ordersService.findPendingNew(
           userId,
           manager,
         );
 
-        if (pending) {
-          throw new ConflictException('A checkout is already pending');
+        if (pendingOrder?.status === 'PENDING') {
+          const payment = await this.paymentsService.findByOrderId(
+            pendingOrder.id,
+            manager,
+          );
+          if (
+            payment &&
+            payment.status === 'PENDING' &&
+            payment.checkoutUrl !== null &&
+            payment.sessionKey !== null
+          ) {
+            return { order: pendingOrder, payment };
+          } else {
+            const createdPayment = await createPendingPayment(
+              this.paymentsService,
+              this.gateway,
+              {
+                orderId: pendingOrder.id,
+                amount: pendingOrder.amount,
+                currency: pendingOrder.currency,
+              },
+              manager,
+            );
+            return { order: pendingOrder, payment: createdPayment };
+          }
         }
 
-        const createdOrder = await this.ordersService.createPendingNew(
+        const createdOrder = await createPendingOrder(
+          this.ordersService,
           {
             userId,
             planId,
@@ -98,10 +153,11 @@ export class CheckoutService {
           manager,
         );
 
-        const createdPayment = await this.paymentsService.createPending(
+        const createdPayment = await createPendingPayment(
+          this.paymentsService,
+          this.gateway,
           {
             orderId: createdOrder.id,
-            provider: this.gateway.name,
             amount: plan.price,
             currency: plan.currency,
           },
@@ -112,24 +168,36 @@ export class CheckoutService {
       },
     );
 
-    try {
-      const { checkoutUrl, sessionKey } = await this.gateway.createPayment({
-        paymentId: payment.id,
-        amount: payment.amount,
-        currency: payment.currency,
-        customerEmail: user.email,
-      });
-
-      await this.paymentsService.setSessionKey(payment.id, sessionKey);
-
+    if (payment.checkoutUrl && payment.sessionKey) {
       return {
         orderId: order.id,
         paymentId: payment.id,
-        checkoutUrl,
+        checkoutUrl: payment.checkoutUrl,
       };
-    } catch (error) {
-      // await this.markCheckoutFailed(order.id, payment.id, error);
-      throw new BadGatewayException('Payment gateway is unavailable');
+    } else {
+      try {
+        const { checkoutUrl, sessionKey } = await this.gateway.createPayment({
+          paymentId: payment.id,
+          amount: payment.amount,
+          currency: payment.currency,
+          customerEmail: user.email,
+        });
+
+        await this.paymentsService.setGatewaySession(
+          payment.id,
+          sessionKey,
+          checkoutUrl,
+        );
+
+        return {
+          orderId: order.id,
+          paymentId: payment.id,
+          checkoutUrl,
+        };
+      } catch (error) {
+        // await this.markCheckoutFailed(order.id, payment.id, error);
+        throw new BadGatewayException('Payment gateway is unavailable');
+      }
     }
   }
 

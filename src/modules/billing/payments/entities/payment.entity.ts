@@ -43,6 +43,9 @@ export class Payment {
   @Column({ type: 'varchar', length: 255, nullable: true })
   sessionKey: string | null;
 
+  @Column({ type: 'varchar', length: 2048, nullable: true })
+  checkoutUrl: string | null;
+
   @Column({ type: 'integer' })
   amount: number;
 
